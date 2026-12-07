@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Impressão 3D Pro</title>
+    <script src="https://tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f3f4f6; }
+        .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 600; }
+    </style>
+</head>
+<body class="text-gray-800 pb-12">
+
+    <!-- Cabeçalho -->
+    <header class="bg-slate-900 text-white shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🧊</span>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Calc3D Studio</h1>
+                    <p class="text-xs text-slate-400">Precificação, Custos & Portfólio 3D</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="exportarBackup()" class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-2 rounded font-medium transition">⬇️ Exportar Backup</button>
+                <label class="bg-slate-700 hover:bg-slate-600 text-xs px-3 py-2 rounded font-medium cursor-pointer transition">
+                    ⬆️ Importar Backup
+                    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importarBackup(event)">
+                </label>
+            </div>
+        </div>
+        <!-- Navegação -->
+        <nav class="bg-white text-gray-600 border-b shadow-sm overflow-x-auto">
+            <div class="max-w-6xl mx-auto px-4 flex space-x-6">
+                <button onclick="mudarAba('calc')" id="tab-calc" class="py-3 px-1 tab-active whitespace-nowrap">🧮 Calculadora</button>
+                <button onclick="mudarAba('projetos')" id="tab-projetos" class="py-3 px-1 whitespace-nowrap">📁 Projetos Salvos (<span id="count-projetos">0</span>)</button>
+                <button onclick="mudarAba('impressoras')" id="tab-impressoras" class="py-3 px-1 whitespace-nowrap">🖨️ Impressoras (<span id="count-imp">0</span>)</button>
+                <button onclick="mudarAba('filamentos')" id="tab-filamentos" class="py-3 px-1 whitespace-nowrap">🧵 Filamentos (<span id="count-fil">0</span>)</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 mt-6">
+
+        <!-- ABA 1: CALCULADORA -->
+        <section id="sec-calc" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Coluna Esquerda: Inputs -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Equipamento e Material -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                    <h2 class="font-bold text-gray-700 mb-4 border-b pb-2">1. Máquina, Material e Tempo</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Impressora</label>
+                            <select id="calc-imp" onchange="calcular()" class="w-full border rounded-lg p-2.5 text-sm bg-gray-50"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Filamento</label>
+                            <select id="calc-fil" onchange="calcular()" class="w-full border rounded-lg p-2.5 text-sm bg-gray-50"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Peso da Peça (gramas)</label>
+                            <input type="number" id="calc-peso" value="50" min="0" step="0.1" oninput="calcular()" class="w-full border rounded-lg p-2.5 text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Horas</label>
+                                <input type="number" id="calc-horas" value="3" min="0" oninput="calcular()" class="w-full border rounded-lg p-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Minutos</label>
+                                <input type="number" id="calc-minutos" value="30" min="0" max="59" oninput="calcular()" class="w-full border rounded-lg p-2.5 text-sm">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custos Operacionais -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                    <h2 class="font-bold text-gray-700 mb-4 border-b pb-2">2. Energia, Falhas e Extras</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tarifa kWh (R$)</label>
+                            <input type="number" id="calc-kwh" value="0.95" step="0.01" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Taxa de Falha (%)</label>
+                            <input type="number" id="calc-falha" value="10" min="0" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Mão de Obra (R$)</label>
+                            <input type="number" id="calc-mao-obra" value="5.00" step="0.50" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Embalagem (R$)</label>
+                            <input type="number" id="calc-embalagem" value="2.00" step="0.50" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Regras de Venda -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
+                    <h2 class="font-bold text-gray-700 mb-4 border-b pb-2">3. Canal de Venda e Modalidade</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Modalidade</label>
+                            <select id="calc-modalidade" onchange="toggleModalidade(); calcular()" class="w-full border rounded-lg p-2.5 text-sm bg-blue-50 font-medium text-blue-900">
+                                <option value="unitario">Venda Unitária (Varejo)</option>
+                                <option value="atacado">Venda em Atacado (Lote)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Canal de Venda</label>
+                            <select id="calc-canal" onchange="toggleCanal(); calcular()" class="w-full border rounded-lg p-2.5 text-sm bg-emerald-50 font-medium text-emerald-900">
+                                <option value="direta">Venda Direta (Pix / Dinheiro / WhatsApp)</option>
+                                <option value="marketplace">Marketplace (Shopee / Mercado Livre)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Margem Lucro (%)</label>
+                            <input type="number" id="calc-margem" value="100" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div id="box-qtd" class="hidden">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Qtd. Peças (Lote)</label>
+                            <input type="number" id="calc-qtd" value="10" min="2" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div id="box-desc-atacado" class="hidden">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Desc. Atacado (%)</label>
+                            <input type="number" id="calc-desc-atacado" value="20" min="0" max="90" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div id="box-mkt-comissao" class="hidden">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Comissão Mkt (%)</label>
+                            <input type="number" id="calc-mkt-comissao" value="20" step="0.5" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                        <div id="box-mkt-fixa" class="hidden">
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Taxa Fixa Item (R$)</label>
+                            <input type="number" id="calc-mkt-fixa" value="4.00" step="0.50" oninput="calcular()" class="w-full border rounded-lg p-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
